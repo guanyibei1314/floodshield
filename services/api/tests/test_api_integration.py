@@ -124,7 +124,7 @@ class TestHazardReports:
         assert resp.status_code == 200
         data = resp.json()["data"]
         assert data["reportType"] == "waterlogging"
-        assert data["status"] == "pending"
+        assert data["status"] == "pending_review"
 
     async def test_report_location_fuzzing(self, client: AsyncClient):
         """Coordinates must be fuzzed to ~100m precision."""
@@ -172,6 +172,11 @@ class TestRoutes:
 
 
 class TestVoice:
+    def test_voice_openapi_uses_flat_body(self):
+        endpoint = app.openapi()["paths"]["/v1/voice/announcement"]["post"]
+        schema = endpoint["requestBody"]["content"]["application/json"]["schema"]
+        assert schema["$ref"] == "#/components/schemas/VoiceAnnouncementRequest"
+
     async def test_voice_announcement(self, client: AsyncClient):
         resp = await client.post("/v1/voice/announcement", json={
             "areaId": "demo_001",

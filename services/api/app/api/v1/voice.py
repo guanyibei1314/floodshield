@@ -3,13 +3,13 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
-from app.core.deps import DbSession, get_current_user
+from app.core.deps import DbSession, get_optional_user
 from app.models.base import OfficialAlert, RiskSnapshot
 from app.providers import factory as provider_factory
 
@@ -170,7 +170,7 @@ async def create_voice_announcement(
     body: VoiceAnnouncementRequest,
     request: Request,
     db: DbSession,
-    user: dict | None = None,
+    user: dict[str, Any] | None = Depends(get_optional_user),
 ):
     """Generate a voice announcement script for a given area.
 
@@ -178,12 +178,6 @@ async def create_voice_announcement(
     generate a voice script.  Falls back to a template script when the
     AI provider fails or in MOCK_MODE.
     """
-    # Try to get current user; allow anonymous access
-    try:
-        user = await get_current_user(request)
-    except Exception:
-        user = None
-
     request_id = getattr(request.state, "request_id", "")
     now = datetime.now(TZ_SHANGHAI)
     announcement_id = uuid.uuid4()
